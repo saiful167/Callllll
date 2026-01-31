@@ -1,0 +1,105 @@
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>SAIFUL VOX | Fixed API</title>  
+    <script src="https://cdn.tailwindcss.com"></script>  
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">  
+    <style>  
+        @import url('https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Outfit:wght@400;900&display=swap');  
+        body { background: #080808; color: #fff; font-family: 'Outfit', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }  
+        .dial-card { background: #111; border: 1px solid #222; width: 320px; border-radius: 40px; padding: 30px; }  
+        .btn-num { background: #1a1a1a; height: 55px; width: 55px; border-radius: 50%; display: flex; items-center; justify-content: center; font-size: 1.2rem; font-weight: bold; transition: 0.2s; }  
+        .btn-num:active { background: #333; transform: scale(0.9); }  
+        .call-green { background: #10b981; box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }  
+        .call-red { background: #ef4444; display: none; }  
+    </style>  
+</head>  
+<body>  <div class="dial-card shadow-2xl">  
+    <div class="text-center mb-6">  
+        <h1 style="font-family: 'Syncopate';" class="text-lg font-bold tracking-widest text-white">SAIFUL <span class="text-green-500">VOX</span></h1>  
+        <p id="msg" class="text-[8px] uppercase tracking-[3px] text-gray-500 mt-2 italic">Ready for connection</p>  
+    </div>  
+
+    <input id="display" type="text" placeholder="Enter Number" class="w-full bg-transparent text-3xl text-center font-black outline-none mb-8 tracking-tighter text-white">  
+
+    <div class="grid grid-cols-3 gap-4 mb-8">  
+        <button class="btn-num" onclick="press('1')">1</button>  
+        <button class="btn-num" onclick="press('2')">2</button>  
+        <button class="btn-num" onclick="press('3')">3</button>  
+        <button class="btn-num" onclick="press('4')">4</button>  
+        <button class="btn-num" onclick="press('5')">5</button>  
+        <button class="btn-num" onclick="press('6')">6</button>  
+        <button class="btn-num" onclick="press('7')">7</button>  
+        <button class="btn-num" onclick="press('8')">8</button>  
+        <button class="btn-num" onclick="press('9')">9</button>  
+        <button class="btn-num text-green-500" onclick="press('*')">*</button>  
+        <button class="btn-num" onclick="press('0')">0</button>  
+        <button class="btn-num text-green-500" onclick="press('#')">#</button>  
+    </div>  
+
+    <div class="flex flex-col items-center gap-4">  
+        <button id="start" onclick="callSequence()" class="call-green h-16 w-16 rounded-full flex items-center justify-center text-2xl text-white"><i class="fas fa-phone"></i></button>  
+        <button id="stop" onclick="location.reload()" class="call-red h-16 w-16 rounded-full flex items-center justify-center text-2xl text-white"><i class="fas fa-phone-slash"></i></button>  
+        <button onclick="document.getElementById('display').value=''" class="text-[10px] text-gray-600 uppercase mt-2 hover:text-white transition">Clear Number</button>  
+    </div>  
+</div>  
+
+<script>  
+    function press(n) { document.getElementById('display').value += n; }  
+
+    async function callSequence() {  
+        const num = document.getElementById('display').value;  
+        const msg = document.getElementById('msg');  
+        if(!num) return alert("Number dao bhai!");  
+
+        msg.innerText = "Requesting Call ID...";  
+          
+        try {  
+            // Step 1: dynamic Call ID neya  
+            // Proxy change kore 'allorigins' bad diye direct try kora hoche browser compatible vabe  
+            const idResponse = await fetch(`https://ievaphone.com/webRtc/requestCall?phone=${num}&domain=IEVAPHONE&paidCall=false&fgp=20297160f381c5f9ebe5098a5cc29908`, {  
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }  
+            });  
+              
+            const idData = await idResponse.json();  
+            const callID = idData.callID;  
+
+            if(callID) {  
+                msg.innerText = "ID: " + callID;  
+                msg.classList.add("text-green-500");  
+
+                // Step 2: Ei ID diye 'doCall' request pathano  
+                await fetch(`https://ievaphone.com/webRtc/doCall`, {  
+                    method: "POST",  
+                    headers: {   
+                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",  
+                        "X-Requested-With": "XMLHttpRequest"  
+                    },  
+                    body: `sdp=v%3D0%0D%0Ao%3Dmozilla...&callId=${callID}`  
+                });  
+
+                // UI change  
+                document.getElementById('start').style.display = 'none';  
+                document.getElementById('stop').style.display = 'flex';  
+                msg.innerText = "Calling...";  
+
+                // Step 3: Auto Pinging start kora  
+                setInterval(() => {  
+                    fetch(`https://ievaphone.com/webRtc/ping?talking=true&callId=${callID}`, {  
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }  
+                    });  
+                }, 5000);  
+
+            } else {  
+                msg.innerText = "FAILED: " + (idData.errorCode || "Unknown Error");  
+            }  
+        } catch (e) {  
+            msg.innerText = "NETWORK ERROR!";  
+            console.error(e);  
+        }  
+    }  
+</script>
+
+</body>  
+</html>  
